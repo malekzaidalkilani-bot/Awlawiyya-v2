@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Awlawiyya — Flight Deck Alert Simulator</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0e1522;
+      --panel-2: #141e30;
+      --panel-3: #1a263c;
+      --border: #25344d;
+      --text: #e8eef7;
+      --muted: #8ca0bc;
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.16);
+      --red-bd: rgba(244, 63, 94, 0.55);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --amber-bd: rgba(245, 158, 11, 0.48);
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --blue: #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top, #0e192c 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(14, 21, 34, 0.95);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      letter-spacing: 0.8px;
+      font-weight: 900;
+    }
+
+    .brand .tag {
+      font-size: 11px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+
+    button:hover { border-color: var(--cyan); }
+    button:active { transform: scale(0.98); }
+
+    button.active {
+      background: var(--cyan);
+      color: #04101c;
+      border-color: var(--cyan);
+    }
+
+    button.primary {
+      background: var(--blue);
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    button.primary:hover { background: #1d4ed8; }
+
+    button.warn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--amber-bd);
+      color: #fbbf24;
+    }
+
+    button.danger-btn {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: var(--red-bd);
+      color: #fda4af;
+    }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+    }
+
+    .card-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 9px;
+      font-weight: 800;
+    }
+
+    .pfd {
+      position: relative;
+      height: 215px;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sky {
+      flex: 1;
+      background: linear-gradient(180deg, #0284c7, #38bdf8);
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .ground {
+      flex: 1;
+      background: linear-gradient(180deg, #92400e, #5c2609);
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .horizon {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #fff;
+      transform: translateY(-50%);
+      box-shadow: 0 0 8px rgba(255,255,255,0.6);
+    }
+
+    .boresight {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 54px;
+      height: 14px;
+      border-left: 2px solid #facc15;
+      border-right: 2px solid #facc15;
+      border-bottom: 2px solid #facc15;
+      transform: translate(-50%, -25%);
+      pointer-events: none;
+    }
+
+    .tape {
+      background: rgba(7, 11, 18, 0.84);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 7px;
+      border-radius: 5px;
+    }
+
+    .annun-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .annun {
+      padding: 8px;
+      border-radius: 7px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .annun.mw-active {
+      background: var(--red);
+      color: #fff;
+      border-color: #fda4af;
+      animation: blink 0.55s infinite;
+    }
+
+    .annun.mc-active {
+      background: var(--amber);
+      color: #140d02;
+      border-color: #fde68a;
+      animation: blink 0.9s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .ecam-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .ecam-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border-left: 4px solid transparent;
+    }
+
+    .ecam-red {
+      background: var(--red-bg);
+      color: #fda4af;
+      border-left-color: var(--red);
+    }
+
+    .ecam-amber {
+      background: var(--amber-bg);
+      color: #fcd34d;
+      border-left-color: var(--amber);
+    }
+
+    .ecam-item.cleared {
+      opacity: 0.32;
+      text-decoration: line-through;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .hud { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .kpi .k-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .kpi .k-val {
+      font-size: 17px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .action-banner {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .msg {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .msg.ok { color: var(--green); }
+    .msg.err { color: #fb7185; }
+    .msg.info { color: var(--cyan); }
+
+    .sub-action {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .group-title {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .alerts-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alert-card {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .alert-card.red {
+      background: var(--red-bg);
+      border-color: var(--red-bd);
+    }
+
+    .alert-card.amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-bd);
+    }
+
+    .alert-card.cleared {
+      opacity: 0.33;
+      pointer-events: none;
+    }
+
+    .a-title {
+      font-size: 14px;
+      font-weight: 900;
+      margin-bottom: 2px;
+    }
+
+    .alert-card.red .a-title { color: #fda4af; }
+    .alert-card.amber .a-title { color: #fcd34d; }
+
+    .a-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .a-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255,255,255,0.14);
+      white-space: nowrap;
+    }
+
+    .pill.pts {
+      color: var(--cyan);
+      font-size: 10px;
+      padding: 2px 7px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>AWLAWIYYA</h1>
+      <span class="tag">FLIGHT DECK SIM</span>
+    </div>
+
+    <div class="controls">
+      <div class="seg" id="phaseSeg">
+        <button data-phase="Takeoff" class="active">Takeoff</button>
+        <button data-phase="Climb">Climb</button>
+        <button data-phase="Cruise">Cruise</button>
+        <button data-phase="Landing">Landing</button>
+      </div>
+
+      <button id="r1Btn" class="primary">Round 1 (3s)</button>
+      <button id="r2Btn" class="warn">Round 2 (1.8s)</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="rawBtn">RAW VIEW</button>
+      <button id="chimeBtn" class="active">Chimes: ON</button>
+      <button id="voiceBtn" class="active">Voice: ON</button>
+      <button id="ambBtn">Ambience: OFF</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="col-left">
+      <div class="card">
+        <div class="card-hd">
+          <span>Primary Flight Display</span>
+          <span id="cfgText">CFG: TO-1</span>
+        </div>
+
+        <div class="pfd">
+          <div class="sky">
+            <span class="tape" id="spdTape">SPD 142 KT</span>
+            <span class="tape" id="altTape">ALT 1800 FT</span>
+          </div>
+          <div class="horizon"></div>
+          <div class="boresight"></div>
+          <div class="ground">
+            <span class="tape" id="vsTape">V/S +1400 FPM</span>
+            <span class="tape" id="phaseTape">TAKEOFF</span>
+          </div>
+        </div>
+
+        <div class="annun-row">
+          <div class="annun" id="mwAnnun">MASTER WARN</div>
+          <div class="annun" id="mcAnnun">MASTER CAUT</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <span>ECAM Memo &amp; Faults</span>
+          <span id="remCount">0 LEFT</span>
+        </div>
+        <div class="ecam-list" id="ecamList"></div>
+      </div>
+    </section>
+
+    <section class="col-right">
+      <div class="hud">
+        <div class="kpi">
+          <div class="k-lbl">Mode / Timer</div>
+          <div class="k-val" id="modeVal">Free Mode</div>
+        </div>
+        <div class="kpi">
+          <div class="k-lbl">Score</div>
+          <div class="k-val" id="scoreVal">0</div>
+        </div>
+        <div class="kpi">
+          <div class="k-lbl">Streak</div>
+          <div class="k-val" id="streakVal">0</div>
+        </div>
+        <div class="kpi">
+          <div class="k-lbl">Avg Reaction</div>
+          <div class="k-val" id="reactVal">-</div>
+        </div>
+        <div class="kpi">
+          <div class="k-lbl">Accuracy</div>
+          <div class="k-val" id="accVal">-</div>
+        </div>
+      </div>
+
+      <div class="action-banner">
+        <div>
+          <div class="msg info" id="msgText">Select the highest-priority alert for this flight phase</div>
+          <div class="sub-action" id="subAction">Tip: Red warnings override phase-boosted amber cautions.</div>
+        </div>
+        <button id="resetBtn" class="danger-btn">Reset Scenario</button>
+      </div>
+
+      <div class="alerts-wrap" id="alertsWrap"></div>
+    </section>
+  </main>
+
+  <script>
+    const PHASES = {
+      Takeoff: {
+        spd: "SPD 142 KT",
+        alt: "ALT 1800 FT",
+        vs: "V/S +1400 FPM",
+        cfg: "CFG: TO-1 • FLAPS 2",
+        alerts: [
+          { id: "to_fire2", level: "RED", title: "ENG 2 FIRE", spoken: "Engine two fire", desc: "Fire detected in engine 2 nacelle.", base: 100, boost: 0, tag: "TOP", action: "A/T OFF • THR IDLE • ENG 2 MASTER OFF" },
+          { id: "to_rev2", level: "AMBER", title: "ENG 2 REVERSER FAULT", spoken: "Engine two reverser fault", desc: "Thrust reverser 2 unlocked/fault during takeoff.", base: 85, boost: 15, tag: "TAKEOFF BOOST", action: "VERIFY THRUST LEVER 2 IDLE • MONITOR EGT" },
+          { id: "to_aice2", level: "AMBER", title: "ANTI ICE ENG 2 FAULT", spoken: "Engine two anti ice fault", desc: "Engine 2 thermal anti-ice valve disagree.", base: 70, boost: 0, tag: "", action: "CYCLE ENG 2 ANTI ICE • CHECK BLEED" },
+          { id: "to_cabpr", level: "AMBER", title: "CAB PR EXCESS ALT", spoken: "Cabin pressure excess altitude", desc: "Cabin altitude climbing above limit.", base: 65, boost: 0, tag: "", action: "CHECK OUTFLOW VALVE & PACKS" },
+          { id: "to_hydg", level: "AMBER", title: "HYD G QTY LO", spoken: "Green hydraulic quantity low", desc: "Green system fluid quantity low.", base: 60, boost: 0, tag: "", action: "MONITOR GREEN PRESS & SYSTEM QTY" },
+          { id: "to_fms", level: "AMBER", title: "FMS FLT PLAN FAULT", spoken: "FMS flight plan fault", desc: "Active flight plan degraded.", base: 55, boost: 0, tag: "", action: "CROSS-CHECK HDG/ALT WITH RAW DATA" }
+        ]
+      },
+      Climb: {
+        spd: "SPD 280 KT",
+        alt: "ALT 16400 FT",
+        vs: "V/S +2400 FPM",
+        cfg: "CFG: CLB • GEAR UP",
+        alerts: [
+          { id: "cl_bleed1", level: "RED", title: "BLEED 1 OVERHEAT", spoken: "Bleed one overheat", desc: "High bleed air temperature on engine 1.", base: 100, boost: 0, tag: "TOP", action: "BLEED 1 OFF • PACK 1 OFF • REDUCE THRUST" },
+          { id: "cl_pack1", level: "AMBER", title: "AIR PACK 1 FAULT", spoken: "Air pack one fault", desc: "Pack 1 compressor/valve fault in climb.", base: 80, boost: 12, tag: "CLIMB", action: "CHECK PACK 2 FLOW • MONITOR CABIN ALT" },
+          { id: "cl_fuel_x", level: "AMBER", title: "FUEL X-FEED VALVE", spoken: "Fuel crossfeed valve fault", desc: "Crossfeed valve position disagree.", base: 70, boost: 0, tag: "", action: "CHECK FUEL PANEL & WING BALANCE" },
+          { id: "cl_fctl", level: "AMBER", title: "F/CTL SEC 2 FAULT", spoken: "Flight control secondary two fault", desc: "Secondary flight control computer 2 fault.", base: 62, boost: 0, tag: "", action: "CONTINUE NORMAL LAW • MONITOR SURFACES" }
+        ]
+      },
+      Cruise: {
+        spd: "SPD 450 KT",
+        alt: "ALT 35000 FT",
+        vs: "V/S 0 FPM",
+        cfg: "CFG: CRZ • MACH 0.78",
+        alerts: [
+          { id: "cr_cabalt", level: "RED", title: "CAB PR EXCESS ALT", spoken: "Cabin altitude warning", desc: "Cabin altitude above 10,000 FT in cruise.", base: 100, boost: 0, tag: "TOP", action: "DON OXYGEN MASKS • INITIATE DESCENT" },
+          { id: "cr_fuelimb", level: "AMBER", title: "FUEL L/R IMBALANCE", spoken: "Fuel imbalance", desc: "Left/right wing fuel imbalance above limit.", base: 80, boost: 10, tag: "CRUISE", action: "OPEN X-FEED • SELECT PUMP AS RQRD" },
+          { id: "cr_gen1", level: "AMBER", title: "ELEC GEN 1 FAULT", spoken: "Generator one fault", desc: "Integrated drive generator 1 disconnected.", base: 75, boost: 0, tag: "", action: "VERIFY BUS TIE & GEN 2 LOAD" },
+          { id: "cr_pack2", level: "AMBER", title: "AIR PACK 2 FAULT", spoken: "Air pack two fault", desc: "Pack 2 shut down.", base: 60, boost: 0, tag: "", action: "CHECK CABIN TEMP & PRESS" },
+          { id: "cr_adr1", level: "AMBER", title: "NAV ADR 1 FAULT", spoken: "Air data reference one fault", desc: "ADR 1 air data disagree.", base: 55, boost: 0, tag: "", action: "SWITCH AIR DATA TO ADR 2" }
+        ]
+      },
+      Landing: {
+        spd: "SPD 134 KT",
+        alt: "ALT 640 FT",
+        vs: "V/S -720 FPM",
+        cfg: "CFG: FULL • GEAR DN",
+        alerts: [
+          { id: "ld_sink", level: "RED", title: "SINK RATE PULL UP", spoken: "Sink rate, pull up", desc: "Excessive descent rate near terrain.", base: 100, boost: 0, tag: "TOP", action: "TOGA THRUST • PITCH UP • WINGS LEVEL" },
+          { id: "ld_ils1", level: "AMBER", title: "NAV ILS 1 FAULT", spoken: "ILS one fault", desc: "ILS 1 receiver fault on final approach.", base: 85, boost: 10, tag: "APPROACH", action: "USE ILS 2 / VISUAL CUES • CHECK MINIMA" },
+          { id: "ld_brakes", level: "AMBER", title: "BRAKES HOT", spoken: "Brakes hot", desc: "Wheel brake temperature high on landing.", base: 75, boost: 10, tag: "LANDING", action: "AVOID PARKING BRAKE • ALLOW COOLING" },
+          { id: "ld_pack1", level: "AMBER", title: "AIR PACK 1 FAULT", spoken: "Air pack one fault", desc: "Pack 1 failed.", base: 55, boost: 0, tag: "", action: "CABIN PRESS OK • LOG POST-FLIGHT" }
+        ]
+      }
+    };
+
+    let audioCtx = null;
+    let ambGain = null;
+    let ambSource = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", vol = 0.14, delay = 0, endFreq = null) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (endFreq) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, start + duration);
+      }
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    function playMasterWarning() {
+      if (!chimesEnabled) return;
+      for (let i = 0; i < 3; i++) {
+        const t = i * 0.24;
+        playTone(760, 0.1, "sawtooth", 0.12, t);
+        playTone(580, 0.1, "sawtooth", 0.12, t + 0.11);
+      }
+    }
+
+    function playMasterCaution() {
+      if (!chimesEnabled) return;
+      playTone(660, 0.22, "triangle", 0.15, 0);
+      playTone(523.25, 0.26, "triangle", 0.14, 0.22);
+      playTone(660, 0.28, "triangle", 0.13, 0.44);
+    }
+
+    function playSuccessChime() {
+      if (!chimesEnabled) return;
+      playTone(587.33, 0.11, "sine", 0.11, 0);
+      playTone(880, 0.16, "sine", 0.11, 0.1);
+    }
+
+    function playErrorBuzz() {
+      if (!chimesEnabled) return;
+      playTone(190, 0.22, "sawtooth", 0.12, 0, 130);
+    }
+
+    function toggleAmbience(enable) {
+      if (!enable) {
+        if (ambSource) {
+          try { ambSource.stop(); } catch (_) {}
+          ambSource = null;
+        }
+        ambGain = null;
+        return;
+      }
+
+      const ctx = ensureAudio();
+      if (!ctx || ambSource) return;
+
+      const bufferSize = ctx.sampleRate * 2;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 2.2;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 165;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.045;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+
+      ambSource = src;
+      ambGain = gain;
+    }
+
+    function speakCallout(text, urgentLevel = null) {
+      if (urgentLevel === "RED") {
+        playMasterWarning();
+      } else if (urgentLevel === "AMBER") {
+        playMasterCaution();
+      }
+
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        u.rate = urgentLevel === "RED" ? 1.12 : 1.03;
+        u.pitch = urgentLevel === "RED" ? 1.08 : 0.98;
+        const delay = urgentLevel === "RED" ? 680 : urgentLevel === "AMBER" ? 620 : 0;
+        setTimeout(() => {
+          if (voiceEnabled && !paused) {
+            window.speechSynthesis.speak(u);
+          }
+        }, delay);
+      } catch (_) {}
+    }
+
+    let phase = "Takeoff";
+    let rawView = false;
+    let voiceEnabled = true;
+    let chimesEnabled = true;
+    let ambienceEnabled = false;
+    let paused = false;
+
+    let alerts = [];
+    let cleared = new Set();
+
+    let roundMode = false;
+    let roundSec = 3.0;
+    let timeLeft = 0;
+    let ticker = null;
+    let promptStart = 0;
+
+    let score = 0;
+    let streak = 0;
+    let attempts = 0;
+    let hits = 0;
+    let reactTimes = [];
+
+    const phaseSeg = document.getElementById("phaseSeg");
+    const r1Btn = document.getElementById("r1Btn");
+    const r2Btn = document.getElementById("r2Btn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const rawBtn = document.getElementById("rawBtn");
+    const chimeBtn = document.getElementById("chimeBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const ambBtn = document.getElementById("ambBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const spdTape = document.getElementById("spdTape");
+    const altTape = document.getElementById("altTape");
+    const vsTape = document.getElementById("vsTape");
+    const phaseTape = document.getElementById("phaseTape");
+    const cfgText = document.getElementById("cfgText");
+    const mwAnnun = document.getElementById("mwAnnun");
+    const mcAnnun = document.getElementById("mcAnnun");
+    const remCount = document.getElementById("remCount");
+    const ecamList = document.getElementById("ecamList");
+    const alertsWrap = document.getElementById("alertsWrap");
+
+    const modeVal = document.getElementById("modeVal");
+    const scoreVal = document.getElementById("scoreVal");
+    const streakVal = document.getElementById("streakVal");
+    const reactVal = document.getElementById("reactVal");
+    const accVal = document.getElementById("accVal");
+    const msgText = document.getElementById("msgText");
+    const subAction = document.getElementById("subAction");
+
+    function priScore(a) {
+      return a.base + (rawView ? 0 : a.boost);
+    }
+
+    function sortedAlerts() {
+      const copy = [...alerts];
+      if (!rawView) copy.sort((a, b) => priScore(b) - priScore(a));
+      return copy;
+    }
+
+    function topAlert() {
+      const rem = alerts.filter(a => !cleared.has(a.id));
+      rem.sort((a, b) => priScore(b) - priScore(a));
+      return rem[0] || null;
+    }
+
+    function clearTimer() {
+      if (ticker) {
+        clearInterval(ticker);
+        ticker = null;
+      }
+    }
+
+    function updateAnnunciators() {
+      const rem = alerts.filter(a => !cleared.has(a.id));
+      const hasRed = rem.some(a => a.level === "RED");
+      const hasAmber = rem.some(a => a.level === "AMBER");
+
+      mwAnnun.classList.toggle("mw-active", hasRed);
+      mcAnnun.classList.toggle("mc-active", !hasRed && hasAmber);
+      remCount.textContent = `${rem.length} LEFT`;
+    }
+
+    function setMsg(text, actionHint, kind = "info", speakText = null, urgentLevel = null) {
+      msgText.textContent = text;
+      msgText.className = `msg ${kind}`;
+      if (actionHint) subAction.textContent = actionHint;
+      if (speakText) speakCallout(speakText, urgentLevel);
+    }
+
+    function updateHud() {
+      scoreVal.textContent = String(score);
+      streakVal.textContent = String(streak);
+      accVal.textContent = attempts ? `${Math.round((hits / attempts) * 100)}% (${hits}/${attempts})` : "-";
+      reactVal.textContent = reactTimes.length
+        ? `${(reactTimes.reduce((a, b) => a + b, 0) / reactTimes.length).toFixed(2)}s`
+        : "-";
+    }
+
+    function loadPhase(newPhase, fullReset = false) {
+      clearTimer();
+      roundMode = false;
+      paused = false;
+      pauseBtn.textContent = "Pause";
+      pauseBtn.classList.remove("active");
+
+      phase = newPhase;
+      cleared = new Set();
+      alerts = PHASES[newPhase].alerts.map(x => ({ ...x }));
+
+      if (fullReset) {
+        score = 0;
+        streak = 0;
+        attempts = 0;
+        hits = 0;
+        reactTimes = [];
+        updateHud();
+      }
+
+      const p = PHASES[newPhase];
+      spdTape.textContent = p.spd;
+      altTape.textContent = p.alt;
+      vsTape.textContent = p.vs;
+      phaseTape.textContent = newPhase.toUpperCase();
+      cfgText.textContent = p.cfg;
+      modeVal.textContent = "Free Mode";
+
+      const top = topAlert();
+      setMsg(
+        `Phase ${newPhase} active — Select the highest-priority alert`,
+        top ? `Immediate Action (${top.title}): ${top.action}` : "All systems normal.",
+        "info"
+      );
+
+      renderAll();
+    }
+
+    function startRound(sec) {
+      ensureAudio();
+      loadPhase(phase, true);
+      roundMode = true;
+      roundSec = sec;
+      promptStart = performance.now();
+
+      const armPrompt = () => {
+        const top = topAlert();
+        if (!top) {
+          clearTimer();
+          roundMode = false;
+          modeVal.textContent = "COMPLETE";
+          setMsg(`Round complete in ${phase}! Final score: ${score}`, "Great scan discipline.", "ok", "Round complete");
+          return;
+        }
+        timeLeft = roundSec;
+        promptStart = performance.now();
+        modeVal.textContent = `${timeLeft.toFixed(1)}s`;
+        setMsg(
+          `URGENT: ${top.title} (${top.level})`,
+          `Action: ${top.action}`,
+          top.level === "RED" ? "err" : "info",
+          top.spoken,
+          top.level
+        );
+      };
+
+      armPrompt();
+
+      clearTimer();
+      ticker = setInterval(() => {
+        if (paused || !roundMode) return;
+        timeLeft = Math.max(0, +(timeLeft - 0.1).toFixed(1));
+        modeVal.textContent = `${timeLeft.toFixed(1)}s`;
+
+        if (timeLeft <= 0) {
+          const top = topAlert();
+          attempts += 1;
+          streak = 0;
+          score = Math.max(0, score - 25);
+          updateHud();
+          playErrorBuzz();
+          setMsg(
+            `TIMEOUT! Highest priority was ${top ? top.title : "-"}`,
+            top ? `Action: ${top.action}` : "",
+            "err",
+            top ? `Time out. ${top.spoken}` : "Time out"
+          );
+          armPrompt();
+        }
+      }, 100);
+    }
+
+    function onSelectAlert(id) {
+      ensureAudio();
+      if (paused) return;
+
+      const top = topAlert();
+      const chosen = alerts.find(a => a.id === id);
+      if (!top || !chosen || cleared.has(chosen.id)) return;
+
+      const dt = promptStart ? (performance.now() - promptStart) / 1000 : 0;
+      attempts += 1;
+
+      if (chosen.id === top.id) {
+        cleared.add(chosen.id);
+        hits += 1;
+        streak += 1;
+        if (dt > 0 && dt < 30) reactTimes.push(dt);
+        const speedBonus = roundMode ? Math.max(0, Math.round((roundSec - dt) * 20)) : 25;
+        const pts = 100 + streak * 10 + speedBonus;
+        score += pts;
+        updateHud();
+        playSuccessChime();
+
+        const next = topAlert();
+        if (!next) {
+          clearTimer();
+          roundMode = false;
+          modeVal.textContent = "CLEARED";
+          setMsg(
+            `All ${phase} alerts handled! +${pts} pts`,
+            "Phase stabilized.",
+            "ok",
+            `All alerts cleared`
+          );
+        } else if (roundMode) {
+          setMsg(
+            `Cleared ${chosen.title} (+${pts} pts) — Next: ${next.title}`,
+            `Action (${next.title}): ${next.action}`,
+            "ok",
+            next.spoken,
+            next.level
+          );
+          timeLeft = roundSec;
+          promptStart = performance.now();
+          modeVal.textContent = `${timeLeft.toFixed(1)}s`;
+        } else {
+          setMsg(
+            `Correct: ${chosen.title} cleared (+${pts} pts)`,
+            `Next priority (${next.title}): ${next.action}`,
+            "ok"
+          );
+        }
+      } else {
+        streak = 0;
+        score = Math.max(0, score - 30);
+        updateHud();
+        playErrorBuzz();
+        setMsg(
+          `WRONG PRIORITY: ${chosen.title} is below ${top.title} in ${phase}`,
+          `Required first: ${top.title} — ${top.action}`,
+          "err",
+          `Wrong priority. ${top.spoken}`
+        );
+      }
+
+      renderAll();
+    }
+
+    function renderEcam() {
+      ecamList.innerHTML = "";
+      sortedAlerts().forEach(a => {
+        const row = document.createElement("div");
+        row.className = `ecam-item ${a.level === "RED" ? "ecam-red" : "ecam-amber"} ${cleared.has(a.id) ? "cleared" : ""}`;
+        row.innerHTML = `<span>${a.title}</span><span>${a.level}</span>`;
+        ecamList.appendChild(row);
+      });
+    }
+
+    function renderAlerts() {
+      alertsWrap.innerHTML = "";
+      const list = sortedAlerts();
+      const reds = list.filter(a => a.level === "RED");
+      const ambers = list.filter(a => a.level === "AMBER");
+
+      const drawGroup = (title, arr) => {
+        if (!arr.length) return;
+        const h = document.createElement("div");
+        h.className = "group-title";
+        h.textContent = title;
+        alertsWrap.appendChild(h);
+
+        arr.forEach(a => {
+          const btn = document.createElement("button");
+          btn.className = `alert-card ${a.level === "RED" ? "red" : "amber"} ${cleared.has(a.id) ? "cleared" : ""}`;
+          btn.onclick = () => onSelectAlert(a.id);
+
+          const pVal = priScore(a);
+          const badgeTxt = rawView ? "RAW" : `PRI ${pVal}${a.tag ? ` • ${a.tag}` : ""}`;
+
+          btn.innerHTML = `
+            <div>
+              <div class="a-title">${a.title}</div>
+              <div class="a-desc">${a.desc}</div>
+            </div>
+            <div class="a-meta">
+              <span class="pill">${badgeTxt}</span>
+              <span class="pill pts">${a.action}</span>
+            </div>
+          `;
+          alertsWrap.appendChild(btn);
+        });
+      };
+
+      if (rawView) {
+        drawGroup("RAW UNSORTED ECAM ALERTS", list);
+      } else {
+        drawGroup("RED — MASTER WARNING", reds);
+        drawGroup("AMBER — PHASE WEIGHTED CAUTION", ambers);
+      }
+    }
+
+    function renderAll() {
+      updateAnnunciators();
+      renderEcam();
+      renderAlerts();
+    }
+
+    phaseSeg.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-phase]");
+      if (!b) return;
+      phaseSeg.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      loadPhase(b.dataset.phase, false);
+      speakCallout(`${b.dataset.phase} phase`);
+    });
+
+    r1Btn.addEventListener("click", () => startRound(3.0));
+    r2Btn.addEventListener("click", () => startRound(1.8));
+
+    pauseBtn.addEventListener("click", () => {
+      paused = !paused;
+      pauseBtn.classList.toggle("active", paused);
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      if (paused && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      } else if (!paused) {
+        promptStart = performance.now();
+      }
+    });
+
+    rawBtn.addEventListener("click", () => {
+      rawView = !rawView;
+      rawBtn.classList.toggle("active", rawView);
+      renderAll();
+      speakCallout(rawView ? "Raw view" : "Prioritized view");
+    });
+
+    chimeBtn.addEventListener("click", () => {
+      chimesEnabled = !chimesEnabled;
+      chimeBtn.classList.toggle("active", chimesEnabled);
+      chimeBtn.textContent = chimesEnabled ? "Chimes: ON" : "Chimes: OFF";
+      if (chimesEnabled) playMasterCaution();
+    });
+
+    voiceBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.classList.toggle("active", voiceEnabled);
+      voiceBtn.textContent = voiceEnabled ? "Voice: ON" : "Voice: OFF";
+      if (!voiceEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      } else if (voiceEnabled) {
+        speakCallout("Voice callouts active");
+      }
+    });
+
+    ambBtn.addEventListener("click", () => {
+      ambienceEnabled = !ambienceEnabled;
+      ambBtn.classList.toggle("active", ambienceEnabled);
+      ambBtn.textContent = ambienceEnabled ? "Ambience: ON" : "Ambience: OFF";
+      toggleAmbience(ambienceEnabled);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      loadPhase(phase, true);
+      speakCallout("Scenario reset");
+    });
+
+    loadPhase("Takeoff", true);
+  </script>
+</body>
+</html>
